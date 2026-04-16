@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active Learning Session Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9f9f7;color:#1a1a1a;padding:1.5rem}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:22px;font-weight:500;color:#1a1a1a;margin-bottom:4px}
+.sub{font-size:13px;color:#666;margin-bottom:1.5rem}
+.section{margin-bottom:1.25rem}
+.section label{display:block;font-size:13px;font-weight:500;color:#555;margin-bottom:6px}
+.section input[type=text],.section textarea,.section select{width:100%;padding:8px 12px;border:0.5px solid #ccc;border-radius:8px;background:#fff;color:#1a1a1a;font-size:14px;font-family:inherit}
+.section input[type=text]:focus,.section textarea:focus,.section select:focus{outline:none;border-color:#7F77DD}
+.section textarea{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.row2{grid-template-columns:1fr}}
+.formats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:6px}
+.fmt-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0.5px solid #ddd;border-radius:8px;cursor:pointer;font-size:13px;color:#1a1a1a;background:#fff;transition:background 0.15s}
+.fmt-item:hover{background:#f3f3f3}
+.fmt-item.selected{border-color:#7F77DD;background:#EEEDFE;color:#3C3489}
+.other-box{margin-top:8px}
+.upload-zone{border:0.5px dashed #bbb;border-radius:8px;padding:16px;text-align:center;cursor:pointer;font-size:13px;color:#777;background:#f5f5f3}
+.upload-zone:hover{border-color:#7F77DD;color:#534AB7}
+.file-list{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.file-tag{background:#f3f3f3;border:0.5px solid #ddd;border-radius:20px;padding:3px 10px;font-size:12px;color:#555;display:flex;align-items:center;gap:6px}
+.file-tag button{background:none;border:none;cursor:pointer;color:#aaa;font-size:14px;padding:0;line-height:1}
+.divider{height:0.5px;background:#e5e5e5;margin:1.5rem 0}
+.submit-btn{width:100%;padding:12px;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;transition:background 0.15s}
+.submit-btn:active{transform:scale(0.99)}
+.submit-btn.primary{background:#534AB7;color:white;border:none}
+.submit-btn.primary:hover{background:#3C3489}
+.submit-btn.secondary{background:#fff;color:#1a1a1a;border:0.5px solid #ccc}
+.submit-btn.secondary:hover{background:#f3f3f3}
+.result-card{background:#fff;border:0.5px solid #e5e5e5;border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.result-card h3{font-size:11px;font-weight:500;color:#888;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em}
+.result-card .content{font-size:14px;color:#1a1a1a;line-height:1.7}
+.tag{display:inline-block;background:#EEEDFE;color:#3C3489;border-radius:20px;padding:2px 10px;font-size:12px;margin:2px 3px 2px 0}
+.loading{text-align:center;padding:3rem;color:#888;font-size:14px}
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid #ddd;border-top-color:#7F77DD;border-radius:50%;animation:spin 0.7s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error{color:#A32D2D;font-size:13px;padding:10px 12px;background:#FCEBEB;border-radius:8px;margin-top:8px}
+input[type=file]{display:none}
+.section-header{font-size:16px;font-weight:500;color:#1a1a1a;margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid #e5e5e5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Active learning session planner</h1>
+  <p class="sub">Fill in the details below to generate tailored session ideas powered by AI</p>
+
+  <div id="form-area">
+
+    <p class="section-header">Session basics</p>
+
+    <div class="row2">
+      <div class="section">
+        <label>Grade</label>
+        <select id="grade">
+          <option value="">Select grade</option>
+          <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+          <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+          <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
+          <option>Grade 10</option>
+        </select>
+      </div>
+      <div class="section">
+        <label>Subject</label>
+        <select id="subject">
+          <option value="Math">Math</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="section">
+        <label>Session topic</label>
+        <input type="text" id="topic" placeholder="e.g. Fractions and decimals">
+      </div>
+      <div class="section">
+        <label>CCSS standards</label>
+        <input type="text" id="ccss" placeholder="e.g. CCSS.MATH.CONTENT.4.NF.A.1">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="section">
+        <label>Age of students</label>
+        <input type="text" id="age" placeholder="e.g. 9–10 years">
+      </div>
+      <div class="section">
+        <label>Number of ideas to generate</label>
+        <select id="numideas">
+          <option value="2">2 ideas</option>
+          <option value="4">4 ideas</option>
+          <option value="6">6 ideas</option>
+          <option value="8">8 ideas</option>
+          <option value="10">10 ideas</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Session format styles <span style="font-weight:400;color:#999">(select all that apply)</span></label>
+      <div class="formats-grid" id="formats-grid"></div>
+      <div class="other-box">
+        <input type="text" id="other-format" placeholder="Other format — describe your own...">
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Your session idea <span style="font-weight:400;color:#999">(optional — describe how you'd like the session to go)</span></label>
+      <textarea id="teacher-idea" placeholder="e.g. I want students to start with a real-life story about fractions in cooking, then work in groups to solve a problem, and finish by creating a visual poster of what they learned..."></textarea>
+    </div>
+
+    <div class="divider"></div>
+
+    <p class="section-header">Learning context</p>
+
+    <div class="row2">
+      <div class="section">
+        <label>Concept pre-requisites</label>
+        <textarea id="prereqs" placeholder="What should students already know before this session?"></textarea>
+      </div>
+      <div class="section">
+        <label>Concept learning objectives</label>
+        <textarea id="objectives" placeholder="What will students learn by the end of this session?"></textarea>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Next session lined up</label>
+      <input type="text" id="nextsession" placeholder="e.g. Introduction to percentages">
+    </div>
+
+    <div class="divider"></div>
+
+    <p class="section-header">Reference materials</p>
+
+    <div class="row2">
+      <div class="section">
+        <label>Reference PDFs <span style="font-weight:400;color:#999">(upload as many as needed)</span></label>
+        <div class="upload-zone" onclick="document.getElementById('ref-pdfs').click()">
+          Click to upload reference PDFs
+        </div>
+        <input type="file" id="ref-pdfs" multiple accept=".pdf" onchange="addFiles(this,'ref-pdf-list','refPDFs')">
+        <div class="file-list" id="ref-pdf-list"></div>
+      </div>
+      <div class="section">
+        <label>Reference images</label>
+        <div class="upload-zone" onclick="document.getElementById('ref-imgs').click()">
+          Click to upload reference images
+        </div>
+        <input type="file" id="ref-imgs" multiple accept="image/*" onchange="addFiles(this,'ref-img-list','refImages')">
+        <div class="file-list" id="ref-img-list"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Previous topic learning objectives <span style="font-weight:400;color:#999">(upload PDF)</span></label>
+      <div class="upload-zone" onclick="document.getElementById('prev-pdf').click()">
+        Click to upload previous topic PDF
+      </div>
+      <input type="file" id="prev-pdf" accept=".pdf" onchange="addFiles(this,'prev-pdf-list','prevPDF')">
+      <div class="file-list" id="prev-pdf-list"></div>
+    </div>
+
+    <div id="submit-err"></div>
+    <div style="margin-top:1.5rem">
+      <button class="submit-btn primary" onclick="submitForm()">Generate session ideas</button>
+    </div>
+
+  </div>
+
+  <div id="results-area" style="display:none"></div>
+  <div id="back-btn-area" style="display:none;margin-top:1rem">
+    <button class="submit-btn secondary" onclick="showForm()">Start over</button>
+  </div>
+
+</div>
+
+<script>
+const formats=[
+  "Investigation","Game","Activity","Digital/Simulation","Creative/Motivational",
+  "Movement & Kinesthetic","Student-Centered & Analytical","Jigsaw Learning",
+  "Think-Pair-Share","Fishbowl","Troika Consulting","Historical & Future Relevance",
+  "Current News Based","The Six Thinking Hats","Flip It","The Journalistic Six",
+  "Get to Know You Better","Draw a Tree","MindSpin","Open Questions – Role Play",
+  "LEGO Metaphors","The Sketch Game","Bad Idea Brainstorm","Artful Closer",
+  "Pecha Kucha","Cover Story","Real Life Stories of Famous Personalities",
+  "Optimist/Pessimist","5E (Engage, Explore, Explain, Elaborate, Evaluate)",
+  "3-Part Lesson","Case Study / Scenario Analysis","Problem-Based Learning (PBL)",
+  "Math Workshop","Hands-on Manipulatives","Coding & Digital Math Challenges",
+  "Math-Literature Connections"
+];
+
+const selectedFormats=new Set();
+const uploadedFiles={refPDFs:[],refImages:[],prevPDF:[]};
+
+const grid=document.getElementById('formats-grid');
+formats.forEach(f=>{
+  const d=document.createElement('div');
+  d.className='fmt-item';
+  d.innerHTML=`<span>${f}</span>`;
+  d.onclick=()=>{
+    if(selectedFormats.has(f)){selectedFormats.delete(f);d.classList.remove('selected')}
+    else{selectedFormats.add(f);d.classList.add('selected')}
+  };
+  grid.appendChild(d);
+});
+
+function addFiles(input,listId,key){
+  Array.from(input.files).forEach(f=>{
+    if(key==='prevPDF'&&uploadedFiles[key].length>0){
+      uploadedFiles[key]=[f];
+      document.getElementById(listId).innerHTML='';
+    } else {
+      uploadedFiles[key].push(f);
+    }
+    const tag=document.createElement('div');
+    tag.className='file-tag';
+    tag.innerHTML=`<span>${f.name}</span><button onclick="removeFile('${key}','${f.name}','${listId}',this.parentElement)">×</button>`;
+    document.getElementById(listId).appendChild(tag);
+  });
+  input.value='';
+}
+
+function removeFile(key,name,listId,el){
+  uploadedFiles[key]=uploadedFiles[key].filter(f=>f.name!==name);
+  el.remove();
+}
+
+function showForm(){
+  document.getElementById('form-area').style.display='block';
+  document.getElementById('results-area').style.display='none';
+  document.getElementById('back-btn-area').style.display='none';
+}
+
+async function fileToBase64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result.split(',')[1]);
+    r.onerror=rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function submitForm(){
+  const grade=document.getElementById('grade').value;
+  const topic=document.getElementById('topic').value.trim();
+  const ccss=document.getElementById('ccss').value.trim();
+  const age=document.getElementById('age').value.trim();
+  const prereqs=document.getElementById('prereqs').value.trim();
+  const objectives=document.getElementById('objectives').value.trim();
+  const nextsession=document.getElementById('nextsession').value.trim();
+  const numideas=document.getElementById('numideas').value;
+  const otherFormat=document.getElementById('other-format').value.trim();
+  const teacherIdea=document.getElementById('teacher-idea').value.trim();
+  const errEl=document.getElementById('submit-err');
+  errEl.innerHTML='';
+
+  if(!grade||!topic||!age){
+    errEl.innerHTML='<div class="error">Please fill in Grade, Session topic, and Age of students to continue.</div>';
+    return;
+  }
+
+  const allFormats=[...selectedFormats];
+  if(otherFormat) allFormats.push(otherFormat);
+
+  document.getElementById('form-area').style.display='none';
+  const ra=document.getElementById('results-area');
+  ra.style.display='block';
+  ra.innerHTML='<div class="loading"><span class="spinner"></span>Generating your session ideas — this may take a moment...</div>';
+
+  const contentParts=[];
+
+  const prompt=`You are an expert math educator and instructional designer. Generate a detailed active learning session plan for the following context.
+
+GRADE: ${grade}
+SUBJECT: Math
+SESSION TOPIC: ${topic}
+CCSS STANDARDS: ${ccss||'Not specified'}
+STUDENT AGE: ${age}
+SESSION FORMAT STYLES: ${allFormats.length>0?allFormats.join(', '):'Any'}
+NUMBER OF IDEAS: ${numideas}
+CONCEPT PRE-REQUISITES: ${prereqs||'Not specified'}
+LEARNING OBJECTIVES: ${objectives||'Not specified'}
+NEXT SESSION: ${nextsession||'Not specified'}
+
+TEACHER'S OWN SESSION IDEA: ${teacherIdea||'Not specified'}
+
+Please produce the following sections in your response, each clearly labeled with these exact headings:
+
+## SESSION IDEAS
+List exactly ${numideas} creative, specific, actionable session activity ideas tailored to the formats above. For each idea, include: title, format type, brief description (2-3 sentences), time required, materials needed.
+
+## BRAINSTORM CONTEXT
+Provide rich context and background to help the teacher brainstorm further — key concepts, real-world connections, common misconceptions, differentiation ideas.
+
+## KEY QUESTIONS THIS SESSION ANSWERS
+List 6-8 essential questions students will be able to answer by the end of this session.
+
+## CONNECTION TO PREVIOUS TOPIC
+Describe how this session on "${topic}" connects to and builds on prior learning.
+
+## QUESTIONS FOR THE NEXT SESSION
+List 5-6 bridge questions to transition students into the next session (${nextsession||'the following topic'}).
+
+## REFERENCE LINKS FOR FURTHER RESEARCH
+Provide 6-8 specific, high-quality reference links (real URLs) for teachers to research the ideas generated — include Khan Academy, NCTM, Desmos, or other reputable math education resources where applicable.
+
+Be specific, practical, and grade-appropriate. Format each section clearly.`;
+
+  contentParts.push({type:'text',text:prompt});
+
+  for(const file of uploadedFiles.refPDFs.slice(0,3)){
+    try{const b64=await fileToBase64(file);contentParts.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}});}catch(e){}
+  }
+  for(const file of uploadedFiles.prevPDF.slice(0,1)){
+    try{const b64=await fileToBase64(file);contentParts.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}});}catch(e){}
+  }
+  for(const file of uploadedFiles.refImages.slice(0,3)){
+    try{const b64=await fileToBase64(file);contentParts.push({type:'image',source:{type:'base64',media_type:file.type,data:b64}});}catch(e){}
+  }
+
+  try{
+    const response=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:4000,
+        messages:[{role:'user',content:contentParts}]
+      })
+    });
+    const data=await response.json();
+    if(data.error){throw new Error(data.error.message);}
+    const text=data.content.map(i=>i.text||'').join('\n');
+    renderResults(text,grade,topic,allFormats);
+  }catch(e){
+    ra.innerHTML=`<div class="error">Something went wrong: ${e.message}. Please try again.</div>`;
+    document.getElementById('back-btn-area').style.display='block';
+  }
+}
+
+function renderResults(text,grade,topic,formats){
+  const ra=document.getElementById('results-area');
+  ra.innerHTML='';
+
+  const header=document.createElement('div');
+  header.style.cssText='margin-bottom:1.5rem';
+  header.innerHTML=`<h2 style="font-size:18px;font-weight:500;color:#1a1a1a;margin-bottom:4px">Session plan: ${topic}</h2>
+  <p style="font-size:13px;color:#666">${grade} · Math${formats.length>0?' · '+formats.slice(0,3).join(', ')+(formats.length>3?' +more':''):''}</p>
+  ${formats.length>0?`<div style="margin-top:8px">${formats.map(f=>`<span class="tag">${f}</span>`).join('')}</div>`:''}`;
+  ra.appendChild(header);
+
+  const sections=[
+    {key:'SESSION IDEAS',title:'Session ideas',icon:'💡'},
+    {key:'BRAINSTORM CONTEXT',title:'Brainstorm context',icon:'🧠'},
+    {key:'KEY QUESTIONS THIS SESSION ANSWERS',title:'Key questions this session answers',icon:'❓'},
+    {key:'CONNECTION TO PREVIOUS TOPIC',title:'Connection to previous topic',icon:'🔗'},
+    {key:'QUESTIONS FOR THE NEXT SESSION',title:'Questions for the next session',icon:'➡️'},
+    {key:'REFERENCE LINKS FOR FURTHER RESEARCH',title:'Reference links for further research',icon:'🔍'}
+  ];
+
+  sections.forEach(sec=>{
+    const regex=new RegExp(`##\\s*${sec.key}([\\s\\S]*?)(?=##|$)`,'i');
+    const match=text.match(regex);
+    if(!match) return;
+    const content=match[1].trim();
+    const card=document.createElement('div');
+    card.className='result-card';
+
+    let html=`<h3>${sec.icon} ${sec.title}</h3><div class="content">`;
+    const lines=content.split('\n');
+    let inList=false;
+    lines.forEach(line=>{
+      line=line.trim();
+      if(!line) return;
+      if(line.match(/^(\d+\.|[-*•])\s/)){
+        if(!inList){html+='<ul style="padding-left:1.2rem;margin-top:4px">';inList=true;}
+        const txt=line.replace(/^(\d+\.|[-*•])\s/,'').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+        if(sec.key==='REFERENCE LINKS FOR FURTHER RESEARCH'){
+          const urlMatch=txt.match(/https?:\/\/[^\s)]+/);
+          if(urlMatch){
+            html+=`<li style="margin-bottom:6px"><a href="${urlMatch[0]}" target="_blank" style="color:#185FA5;word-break:break-all">${txt.replace(urlMatch[0],'').replace(/[:\-–]+$/,'').trim()||urlMatch[0]}</a></li>`;
+          }else{
+            html+=`<li style="margin-bottom:6px">${txt}</li>`;
+          }
+        }else{
+          html+=`<li style="margin-bottom:6px">${txt}</li>`;
+        }
+      }else{
+        if(inList){html+='</ul>';inList=false;}
+        const formatted=line.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/^###\s*/,'').replace(/^####\s*/,'');
+        if(line.match(/^\*\*.*\*\*:?$|^###/)){
+          html+=`<p style="font-weight:500;margin-top:10px;margin-bottom:4px">${formatted}</p>`;
+        }else{
+          html+=`<p style="margin-bottom:6px">${formatted}</p>`;
+        }
+      }
+    });
+    if(inList) html+='</ul>';
+    html+='</div>';
+    card.innerHTML=html;
+    ra.appendChild(card);
+  });
+
+  const pdfNote=document.createElement('div');
+  pdfNote.style.cssText='margin-top:1rem;padding:12px;background:#f5f5f3;border-radius:8px;font-size:13px;color:#666';
+  pdfNote.innerHTML='<strong style="color:#1a1a1a">Reference guide:</strong> For detailed descriptions of all 33 active learning strategies, see the <a href="https://www.sessionlab.com/blog/active-learning-activities-and-strategies/" target="_blank" style="color:#185FA5">SessionLab Active Learning guide</a>.';
+  ra.appendChild(pdfNote);
+
+  document.getElementById('back-btn-area').style.display='block';
+}
+</script>
+</body>
+</html>
